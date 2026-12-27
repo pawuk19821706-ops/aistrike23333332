@@ -1,0 +1,45 @@
+name: build
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm install
+      - run: npx electron-builder --win portable --publish never
+      - uses: actions/upload-artifact@v4
+        with: {name: exe, path: dist/AIStrike2.exe, if-no-files-found: error}
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - name: prepare android folders
+        run: |
+          M=android/app/src/main
+          mkdir -p $M/assets $M/java/com/aistrike/two
+          cp build.gradle settings.gradle android/
+          cp app.gradle android/app/build.gradle
+          cp AndroidManifest.xml $M/
+          cp MainActivity.java $M/java/com/aistrike/two/
+          cp index.html $M/assets/
+      - run: gradle -p android assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/*.apk AIStrike2.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: apk, path: AIStrike2.apk}
+  release:
+    needs: [exe, apk]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: gh release create "build-$GITHUB_RUN_NUMBER" AIStrike2.exe AIStrike2.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "AI Strike 2 build $GITHUB_RUN_NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
