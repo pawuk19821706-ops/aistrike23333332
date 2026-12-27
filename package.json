@@ -1,0 +1,4 @@
+{"name":"aistrike2","version":"2.0.0","main":"main.js","author":"AI Strike","description":"AI Strike 2",
+"devDependencies":{"electron":"33.4.11","electron-builder":"25.1.8"},
+"build":{"appId":"com.aistrike.two","productName":"AI Strike 2","files":["main.js","index.html"],
+"win":{"target":"portable"},"portable":{"artifactName":"AIStrike2.exe"}}}
